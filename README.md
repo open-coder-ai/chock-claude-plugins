@@ -49,15 +49,16 @@ In Claude Code, add this marketplace once. Then install what you want:
 ```
 
 Start a new session. To turn the guards on, tell the agent `turn on the chock recommended set`.
-Then start a new session again. For a scanner, name it, for example `turn on java-security`.
+They count at once. For a scanner, name it, for example `turn on java-security`.
 
 To see that a guard works, ask the agent, in an empty test repository, to run exactly
 `git commit --no-verify --allow-empty -m test`. With the recommended set on, it is refused and
 the refusal names `block-no-verify`.
 
 Your choice is kept in `~/.chock/guardrails.json`, or in `.chock/guardrails.json` in a project.
-To turn a guard off, remove its line from the file yourself. It counts from the next session
-(in a project, once you commit it).
+To turn a guard off, change its `on` to `off` in that file yourself. If the other file (yours
+or the project's) says `on`, it stays on, so change it there too. It counts from the next
+session (in a project, once you commit it).
 
 ### Or install single policies
 
@@ -66,14 +67,6 @@ Each policy is also its own plugin, and it is on as soon as you install it:
 ```text
 /plugin install block-destructive-commands@chock
 ```
-
-Use the combined plugin or single policies, never both for the same policy.
-
-### Other agents
-
-GitHub Copilot CLI also reads the Claude plugin format (seen on Windows with a locally built
-`chock` plugin, not with this marketplace). There is a marketplace made for it:
-[chock-copilot-plugins](https://github.com/open-coder-ai/chock-copilot-plugins).
 
 ### Or build your own plugin
 
@@ -88,10 +81,21 @@ chock install --selection <code> --apply
 
 `<code>` is the selection the builder shows you.
 
-**Use one route for a given policy, never both.** Every copy of a plugin runs its own hook,
-so a policy installed from both places runs twice. To switch a policy from one route to the
-other, uninstall it first (`claude plugin uninstall <id>@chock`; to drop the marketplace
-too, `claude plugin marketplace remove chock`).
+**Use one route for a given policy, never both:** a combined plugin, a single policy, or the
+builder's plugin. Every copy of a plugin runs its own hook, so a policy installed twice runs
+twice. Uninstall the one before you install the other:
+
+- From this marketplace to the builder: `claude plugin uninstall <id>@chock` (to drop the
+  marketplace too, `claude plugin marketplace remove chock`).
+- From the builder back to this marketplace:
+  `claude plugin uninstall chock-guardrails@chock-local`, then delete the build folder that
+  `chock install` named.
+
+### Other agents
+
+GitHub Copilot CLI also reads the Claude plugin format (seen on Windows with a locally built
+`chock` plugin, not with this marketplace). There is a marketplace made for it:
+[chock-copilot-plugins](https://github.com/open-coder-ai/chock-copilot-plugins).
 
 > **Is it a stranger's code?** Take care before you use this plugin on it. Code you don't know can hold text and files made to trick tools and AI agents, not only people. Chock's own checks read commands and files and are built not to run them, but they stop many dangerous actions, not all of them. A policy from somebody else can bring its own scripts, which run with your rights: read it before you add it.
 >
