@@ -26,17 +26,49 @@ the command is closer to one — and it should be honest about which of those tw
 
 ## Two ways to get these plugins
 
-**This marketplace: no chock on the machine.** Each policy is its own plugin, republished
-with every chock release. You need Python 3.11+, git and a bash (Git for Windows includes one).
+**This marketplace: no chock on the machine.** chock calls one rule for a coding agent a
+*policy*. A policy that can refuse an action, or ask you first, is a *guard*. The plugins here
+are republished with every chock release. You need Python 3.11+, git and a bash (Git for
+Windows includes one).
 
-```bash
-# Claude Code
+### Start with a combined plugin
+
+| plugin | what you get |
+| :--- | :--- |
+| `chock` | 36 policies in one plugin. Every one is off at first. The first session offers the recommended set of 9 guards. Each session start says what is on. |
+| `chock-guidance` | Advice as text: working habits, OWASP agentic risks, EU AI Act. It blocks nothing. |
+| `chock-scanners` | 9 scanners that check the files your agent writes. Every one is off until you turn it on. |
+
+In Claude Code, add this marketplace once. Then install what you want:
+
+```text
 /plugin marketplace add open-coder-ai/chock-claude-plugins
+/plugin install chock@chock
+/plugin install chock-guidance@chock
+/plugin install chock-scanners@chock
+```
+
+Start a new session. To turn the guards on, tell the agent `turn on the chock recommended set`.
+They count at once. For a scanner, name it, for example `turn on java-security`.
+
+To see that a guard works, ask the agent, in an empty test repository, to run exactly
+`git commit --no-verify --allow-empty -m test`. With the recommended set on, it is refused and
+the refusal names `block-no-verify`.
+
+Your choice is kept in `~/.chock/guardrails.json`, or in `.chock/guardrails.json` in a project.
+To turn a guard off, change its `on` to `off` in that file yourself. If the other file (yours
+or the project's) says `on`, it stays on, so change it there too. It counts from the next
+session (in a project, once you commit it).
+
+### Or install single policies
+
+Each policy is also its own plugin, and it is on as soon as you install it:
+
+```text
 /plugin install block-destructive-commands@chock
 ```
 
-The Claude plugin format is also read natively by GitHub Copilot CLI, VS Code, and Grok
-Build, so this repository works there too.
+### Or build your own plugin
 
 **The builder: one plugin, needs chock.** Pick the policies you want and the client you run
 at **<https://chock.sh/coding/builder/>**; it gives you one command that builds them into a
@@ -49,10 +81,27 @@ chock install --selection <code> --apply
 
 `<code>` is the selection the builder shows you.
 
-**Use one route for a given policy, never both.** Every copy of a plugin runs its own hook,
-so a policy installed from both places runs twice. To switch a policy from one route to the
-other, uninstall it first (`claude plugin uninstall <id>@chock`; to drop the marketplace
-too, `claude plugin marketplace remove chock`).
+**Use one route for a given policy, never both:** a combined plugin, a single policy, or the
+builder's plugin. Every copy of a plugin runs its own hook, so a policy installed twice runs
+twice. Uninstall the one before you install the other:
+
+- From this marketplace to the builder: `claude plugin uninstall <id>@chock` (to drop the
+  marketplace too, `claude plugin marketplace remove chock`).
+- From the builder back to this marketplace:
+  `claude plugin uninstall chock-guardrails@chock-local`, then delete the build folder that
+  `chock install` named.
+
+### Other agents
+
+GitHub Copilot CLI also reads the Claude plugin format (seen on Windows with a locally built
+`chock` plugin, not with this marketplace). There is a marketplace made for it:
+[chock-copilot-plugins](https://github.com/open-coder-ai/chock-copilot-plugins).
+
+> **Is it a stranger's code?** Take care before you use this plugin on it. Code you don't know can hold text and files made to trick tools and AI agents, not only people. Chock's own checks read commands and files and are built not to run them, but they stop many dangerous actions, not all of them. A policy from somebody else can bring its own scripts, which run with your rights: read it before you add it.
+>
+> - Know where the code comes from and what it is, before you start.
+> - Open it in a throwaway place, such as a container or a cloud session, not beside your own files and keys.
+> - Keep this plugin up to date.
 
 ### Builder links, one policy at a time
 
@@ -115,8 +164,7 @@ closed automatically — open them against the catalog instead.
 |---|---|
 | [agentseam](https://github.com/open-coder-ai/agentseam) | the primitives — one handler API and a verified capability matrix across 16 agents |
 | [chock](https://github.com/open-coder-ai/chock) | the compiler — one policy into git hooks, CI gates and native pre-tool hooks |
-| [chock-catalog](https://github.com/open-coder-ai/chock-catalog) | the policies — 42, each labelled enforced or advisory, with replayed evals |
-| [context-report](https://github.com/open-coder-ai/context-report) | the evidence — a signed report of whether an agent artifact actually works |
+| [chock-catalog](https://github.com/open-coder-ai/chock-catalog) | the policies — each labelled enforced or advisory, with replayed evals |
 | [chock-threat-intel](https://github.com/open-coder-ai/chock-threat-intel) | the threat ledger the catalog's policies answer to |
 | chock-{claude,cursor,copilot,codex}-plugins | the catalog, packaged for each agent's plugin format (generated) |
 | chock-quickstart · chock-example | template repos: what `chock init` leaves behind, and a full adoption |
